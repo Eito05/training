@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>CYBERFIT // ボルダー筋トレ記録</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,11 +24,22 @@
     </script>
     <style>
         /* 基本フォールバック＆アニメーション */
-        body {
+        html, body {
             font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
             background-color: #f8fafc;
             color: #1e293b;
             margin: 0;
+            touch-action: manipulation;
+            -webkit-text-size-adjust: 100%;
+        }
+        button, select, input, textarea, .metric-trigger {
+            touch-action: manipulation;
+        }
+        /* iOS Safariの入力時自動ズーム防止（16px以上を強制） */
+        @media screen and (max-width: 768px) {
+            input[type="text"], input[type="password"], input[type="date"], select, textarea {
+                font-size: 16px !important;
+            }
         }
         @keyframes slideUp {
             from { transform: translateY(100%); opacity: 0; }
@@ -219,7 +230,27 @@
                     <h2 class="text-[11px] font-cyber font-bold tracking-widest text-indigo-600">
                         03 // BOULDER AI ANALYSIS
                     </h2>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-600">スポーツ科学評価</span>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="toggleApiKeyBtn" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 border border-slate-200 cursor-pointer">
+                            🔑 APIキー設定
+                        </button>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-600">スポーツ科学評価</span>
+                    </div>
+                </div>
+
+                <!-- GitHub公開時用のGemini APIキー設定パネル -->
+                <div id="apiKeyPanel" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-lg p-2.5 space-y-1.5">
+                    <p class="text-[10px] text-slate-600 leading-relaxed">
+                        GitHub等で外部公開してAI評価を使う場合は、Google AI Studioで取得したGemini APIキーを入力して保存してください（ブラウザ内のみに保存されます）。
+                    </p>
+                    <div class="flex gap-1.5">
+                        <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy..."
+                               class="flex-1 bg-white border border-slate-200 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none">
+                        <button type="button" id="saveApiKeyBtn"
+                                class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shrink-0 cursor-pointer">
+                            保存
+                        </button>
+                    </div>
                 </div>
 
                 <div class="flex gap-1.5">
@@ -383,6 +414,10 @@
                 includeAiInExport: document.getElementById("includeAiInExport"),
                 trainingGoalInput: document.getElementById("trainingGoalInput"),
                 analyzeBtn: document.getElementById("analyzeBtn"),
+                toggleApiKeyBtn: document.getElementById("toggleApiKeyBtn"),
+                apiKeyPanel: document.getElementById("apiKeyPanel"),
+                geminiApiKeyInput: document.getElementById("geminiApiKeyInput"),
+                saveApiKeyBtn: document.getElementById("saveApiKeyBtn"),
                 aiPlaceholder: document.getElementById("aiPlaceholder"),
                 aiLoading: document.getElementById("aiLoading"),
                 aiContent: document.getElementById("aiContent"),
@@ -737,7 +772,9 @@
 ・（休憩時間の妥当性や腱・神経の回復管理、改善点）`;
 
                 const userQuery = `${goal ? `狙い: ${goal}\n` : ""}メニュー:\n${menuSummary}`;
-                const apiKey = "";
+                let savedKey = "";
+                try { savedKey = localStorage.getItem("cyberfit_gemini_api_key") || ""; } catch (e) {}
+                const apiKey = savedKey;
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
                 try {
@@ -770,7 +807,12 @@
                 } catch (err) {
                     els.aiLoading.classList.add("hidden");
                     els.aiPlaceholder.classList.remove("hidden");
-                    showToast("AI評価を取得できませんでした（オンライン環境を確認してください）");
+                    if (!apiKey && window.location.protocol !== "about:" && !window.location.hostname.includes("usercontent")) {
+                        els.apiKeyPanel.classList.remove("hidden");
+                        showToast("GitHub等で利用する場合は「APIキー設定」からキーを保存してください");
+                    } else {
+                        showToast("AI評価を取得できませんでした（APIキー・通信環境を確認してください）");
+                    }
                 } finally {
                     els.analyzeBtn.disabled = false;
                 }
@@ -778,6 +820,26 @@
 
             // イベント設定
             function bindEvents() {
+                // APIキー設定パネル開閉・保存
+                els.toggleApiKeyBtn.onclick = () => {
+                    els.apiKeyPanel.classList.toggle("hidden");
+                };
+                els.saveApiKeyBtn.onclick = () => {
+                    const key = els.geminiApiKeyInput.value.trim();
+                    try {
+                        if (key) {
+                            localStorage.setItem("cyberfit_gemini_api_key", key);
+                            showToast("APIキーをブラウザに保存しました");
+                        } else {
+                            localStorage.removeItem("cyberfit_gemini_api_key");
+                            showToast("APIキーをクリアしました");
+                        }
+                    } catch (e) {
+                        showToast("保存に失敗しました");
+                    }
+                    els.apiKeyPanel.classList.add("hidden");
+                };
+
                 // ジャンル編集パネル開閉・追加
                 els.toggleCategoryManagerBtn.onclick = () => {
                     const isHidden = els.categoryManagerPanel.classList.toggle("hidden");
@@ -986,6 +1048,11 @@
                 const mm = String(now.getMonth() + 1).padStart(2, "0");
                 const dd = String(now.getDate()).padStart(2, "0");
                 els.dateInput.value = `${yyyy}-${mm}-${dd}`;
+
+                try {
+                    const savedKey = localStorage.getItem("cyberfit_gemini_api_key");
+                    if (savedKey) els.geminiApiKeyInput.value = savedKey;
+                } catch (e) {}
 
                 loadStorage();
                 renderBodyPartTabs();
