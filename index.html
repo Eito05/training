@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBERFIT // ボルダー筋トレ記録</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+    <script>
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['"Hiragino Sans"', '"Hiragino Kaku Gothic ProN"', '"Noto Sans JP"', 'Inter', 'sans-serif'],
+                            cyber: ['Orbitron', 'sans-serif'],
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+    <style>
+        /* 基本フォールバック＆アニメーション */
+        body {
+            font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            margin: 0;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .keypad-animate {
+            animation: slideUp 0.18s ease-out forwards;
+        }
+        .active-metric-box {
+            border-color: #0ea5e9 !important;
+            background-color: #f0f9ff !important;
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col pb-20 lg:pb-6">
+
+    <!-- ヘッダー -->
+    <header class="sticky top-0 z-20 bg-white border-b border-slate-200">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-white shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                    </svg>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <h1 class="font-cyber font-bold text-base tracking-wider text-slate-900">CYBERFIT</h1>
+                    <span class="text-[10px] text-sky-600 font-cyber font-bold tracking-widest hidden sm:inline">BOULDER PROTOCOL</span>
+                </div>
+            </div>
+
+            <!-- 日付選択 -->
+            <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1">
+                <input type="date" id="workoutDate" class="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer">
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- 左カラム：入力・リスト・AI評価 -->
+        <div class="lg:col-span-7 space-y-4">
+
+            <!-- 01: トレーニング入力 -->
+            <section class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h2 class="text-[11px] font-cyber font-bold tracking-widest text-sky-600 flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                        01 // WORKOUT INPUT
+                    </h2>
+                    <button type="button" id="toggleCategoryManagerBtn" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-50 text-slate-600 hover:text-sky-600 border border-slate-200 text-[10px] font-bold cursor-pointer transition-colors">
+                        ⚙ ジャンル編集
+                    </button>
+                </div>
+
+                <!-- ジャンル追加・編集パネル（開閉式） -->
+                <div id="categoryManagerPanel" class="hidden bg-slate-50 border border-sky-200 rounded-lg p-3 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-slate-700">ジャンルの追加・名前編集・削除</span>
+                        <button type="button" id="closeCategoryManagerBtn" class="text-[11px] font-bold text-slate-400 hover:text-slate-600 cursor-pointer">閉じる ✕</button>
+                    </div>
+                    <!-- 新規ジャンル追加 -->
+                    <div class="flex gap-1.5">
+                        <input type="text" id="newCategoryInput" placeholder="新しいジャンル名（例：前腕・ピンチ、キャンパ）"
+                               class="flex-1 bg-white border border-slate-200 focus:border-sky-500 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none">
+                        <button type="button" id="addCategoryBtn"
+                                class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shrink-0 cursor-pointer">
+                            ＋追加
+                        </button>
+                    </div>
+                    <!-- 既存ジャンル一覧（編集・削除） -->
+                    <div id="categoryEditList" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- 部位タブ -->
+                <div id="bodyPartTabs" class="flex flex-wrap gap-1.5"></div>
+                               class="w-full bg-slate-50 border border-slate-200 focus:border-sky-500 focus:bg-white rounded-lg px-3 py-2 text-xs text-slate-700 placeholder-slate-400 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- 数値パラメータ 4項目 -->
+                <div class="grid grid-cols-4 gap-2">
+                    <!-- 重さ -->
+                    <div id="box-weight" data-field="weight" class="metric-trigger bg-slate-50 border border-slate-200 hover:border-sky-400 rounded-lg p-2 cursor-pointer select-none">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold text-slate-500">重さ</span>
+                            <select id="weightUnit" onclick="event.stopPropagation()" class="bg-white border border-slate-200 rounded px-1 text-[10px] text-sky-600 font-bold cursor-pointer">
+                                <option value="kg">kg</option>
+                                <option value="lbs">lbs</option>
+                                <option value="自重">自重</option>
+                            </select>
+                        </div>
+                        <div class="mt-1">
+                            <span id="display-weight" class="text-base font-cyber font-bold text-slate-300">--</span>
+                        </div>
+                    </div>
+
+                    <!-- 回数/時間 -->
+                    <div id="box-reps" data-field="reps" class="metric-trigger bg-slate-50 border border-slate-200 hover:border-indigo-400 rounded-lg p-2 cursor-pointer select-none">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold text-slate-500">回数</span>
+                            <select id="repsUnit" onclick="event.stopPropagation()" class="bg-white border border-slate-200 rounded px-1 text-[10px] text-indigo-600 font-bold cursor-pointer">
+                                <option value="回">回</option>
+                                <option value="秒">秒</option>
+                                <option value="分">分</option>
+                            </select>
+                        </div>
+                        <div class="mt-1">
+                            <span id="display-reps" class="text-base font-cyber font-bold text-slate-300">--</span>
+                        </div>
+                    </div>
+
+                    <!-- セット数 -->
+                    <div id="box-sets" data-field="sets" class="metric-trigger bg-slate-50 border border-slate-200 hover:border-blue-400 rounded-lg p-2 cursor-pointer select-none">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold text-slate-500">セット</span>
+                            <span class="text-[10px] text-blue-600 font-bold">set</span>
+                        </div>
+                        <div class="mt-1">
+                            <span id="display-sets" class="text-base font-cyber font-bold text-slate-300">--</span>
+                        </div>
+                    </div>
+
+                    <!-- 休憩時間 -->
+                    <div id="box-rest" data-field="rest" class="metric-trigger bg-slate-50 border border-slate-200 hover:border-teal-400 rounded-lg p-2 cursor-pointer select-none">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold text-slate-500">休憩</span>
+                            <select id="restUnit" onclick="event.stopPropagation()" class="bg-white border border-slate-200 rounded px-1 text-[10px] text-teal-600 font-bold cursor-pointer">
+                                <option value="秒">秒</option>
+                                <option value="分">分</option>
+                            </select>
+                        </div>
+                        <div class="mt-1">
+                            <span id="display-rest" class="text-base font-cyber font-bold text-slate-300">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 追加ボタン -->
+                <button type="button" id="addWorkoutBtn"
+                        class="w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-sky-600 text-white font-bold text-xs tracking-wider shadow-sm transition-colors cursor-pointer">
+                    ＋ メニューに追加
+                </button>
+            </section>
+
+            <!-- 02: 登録済みメニュー -->
+            <section class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-2.5">
+                    <h2 class="text-[11px] font-cyber font-bold tracking-widest text-slate-700 flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                        02 // ROUTINE (<span id="itemCount">0</span>)
+                    </h2>
+                    <button type="button" id="clearAllBtn" class="text-[11px] font-medium text-slate-400 hover:text-rose-500 cursor-pointer">
+                        全消去
+                    </button>
+                </div>
+                <div id="workoutList" class="space-y-2"></div>
+            </section>
+
+            <!-- 03: AIスポーツ科学評価 -->
+            <section class="bg-white border border-indigo-200 rounded-xl p-4 shadow-sm space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-[11px] font-cyber font-bold tracking-widest text-indigo-600">
+                        03 // BOULDER AI ANALYSIS
+                    </h2>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-600">スポーツ科学評価</span>
+                </div>
+
+                <div class="flex gap-1.5">
+                    <input type="text" id="trainingGoalInput" placeholder="狙い（任意：例 強傾斜、最大保持力）"
+                           class="flex-1 bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white rounded-lg px-3 py-2 text-xs text-slate-700 placeholder-slate-400 focus:outline-none">
+                    <button type="button" id="analyzeBtn"
+                            class="py-2 px-3.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shrink-0 cursor-pointer">
+                        評価実行
+                    </button>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-700 min-h-[72px]">
+                    <div id="aiPlaceholder" class="text-slate-400 text-[11px] py-3 text-center">
+                        メニュー追加後「評価実行」で目的・ボルダー有用性・科学ポイントを端的に出力します
+                    </div>
+                    <div id="aiLoading" class="hidden flex items-center justify-center py-4 gap-2 text-indigo-600">
+                        <div class="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                        <span class="text-xs font-bold">解析中...</span>
+                    </div>
+                    <div id="aiContent" class="hidden text-xs text-slate-700 whitespace-pre-wrap leading-relaxed"></div>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- 右カラム：テキスト出力 -->
+        <div class="lg:col-span-5">
+            <div class="sticky top-16 bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h2 class="text-[11px] font-cyber font-bold tracking-widest text-sky-600">
+                        04 // TEXT EXPORT
+                    </h2>
+                    <div class="flex items-center bg-slate-100 rounded-md p-0.5 border border-slate-200">
+                        <button type="button" data-format="grouped" class="format-btn px-2 py-0.5 rounded text-[10px] font-bold bg-white text-sky-600 shadow-sm cursor-pointer">
+                            部位別
+                        </button>
+                        <button type="button" data-format="simple" class="format-btn px-2 py-0.5 rounded text-[10px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer">
+                            シンプル
+                        </button>
+                    </div>
+                </div>
+
+                <textarea id="exportTextarea" readonly rows="12"
+                          class="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs font-mono text-slate-700 leading-relaxed focus:outline-none focus:border-sky-400 resize-y"></textarea>
+
+                <label class="flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer select-none">
+                    <input type="checkbox" id="includeAiInExport" class="rounded border-slate-300 text-sky-500 cursor-pointer">
+                    <span>AI評価も出力テキストに含める</span>
+                </label>
+
+                <button type="button" id="copyTextBtn"
+                        class="w-full py-2.5 px-4 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold text-xs tracking-wide shadow-sm cursor-pointer">
+                    <span id="copyBtnText">テキストを一括コピー</span>
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- カスタム数値キーパッド -->
+    <div id="customKeypad" class="hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t-2 border-sky-500 shadow-2xl keypad-animate">
+        <div class="max-w-md mx-auto p-3">
+            <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-100">
+                <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 text-[10px] font-bold" id="keypadFieldLabel">重さ</span>
+                    <span id="keypadPreviewValue" class="font-cyber font-bold text-lg text-slate-800">--</span>
+                    <span id="keypadPreviewUnit" class="text-[11px] font-bold text-sky-600">kg</span>
+                </div>
+                <div id="keypadQuickAdds" class="flex items-center gap-1"></div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" data-key="7" class="num-key py-2.5 rounded-lg bg-slate-50 active:bg-sky-100 border border-slate-200 font-cyber font-bold text-base text-slate-800 cursor-pointer">7</button>
+                <button type="button" data-key="8" class="num-key py-2.5 rounded-lg bg-slate-50 active:bg-sky-100 border border-slate-200 font-cyber font-bold text-base text-slate-800 cursor-pointer">8</button>
+                <button type="button" data-key="9" class="num-key py-2.5 rounded-lg bg-slate-50 active:bg-sky-100 border border-slate-200 font-cyber font-bold text-base text-slate-800 cursor-pointer">9</button>
+                <button type="button" id="keyBackspace" class="py-2.5 rounded-lg bg-rose-50 active:bg-rose-200 border border-rose-200 text-rose-600 text-xs font-bold cursor-pointer">削除</button>
+
+                <button type="button" data-key="4" class="num-key py-2.5 rounded-lg bg-slate-50 active:bg-sky-100 border border-slate-200 font-cyber font-bold text-base text-slate-800 cursor-pointer">4</button>
+                <button type="button" data-key="5" class="num-key py-2.5 rounded-lg bg-slate-50 active:bg-sky-100 border border-slate-200 font-cyber font-bold text-base text-slate-800 cursor-pointer">5</button>
+                <button type="button" data-key="6" class="num-key py-2.5 rounded-lg bg-slate-50 active:bg-sky-100 border border-slate-200 font-cyber font-bold text-base text-slate-800 cursor-pointer">6</button>
+                <button type="button" id="keyClear" class="py-2.5 rounded-lg bg-slate-100 active:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-600 cursor-pointer">クリア</button>
+
+                <button type="button" data-key="1" class="num-key py-2.5 rounded-lg bg-slate-50 active:bg-sky-100 border border-slate-200 font-cyber font-bold text-base text-slate-800 cursor-pointer">1</button>
+                <button type="button" data-key="2" class="num-key py-2.5 rounded-lg bg-slate-50 active:bg-sky-100 border border-slate-200 font-cyber font-bold text-base text-slate-800 cursor-pointer">2</button>
+                <button type="button" data-key="3" class="num-key py-2.5 rounded-lg bg-slate-50 active:bg-sky-100 border border-slate-200 font-cyber font-bold text-base text-slate-800 cursor-pointer">3</button>
+                <button type="button" id="keyNext" class="py-2.5 rounded-lg bg-indigo-50 active:bg-indigo-200 border border-indigo-200 text-indigo-700 text-[11px] font-bold cursor-pointer">次へ →</button>
+
+                <button type="button" data-key="0" class="num-key py-2.5 rounded-lg bg-slate-50 active:bg-sky-100 border border-slate-200 font-cyber font-bold text-base text-slate-800 cursor-pointer">0</button>
+                <button type="button" data-key="00" class="num-key py-2.5 rounded-lg bg-slate-50 active:bg-sky-100 border border-slate-200 font-cyber font-bold text-sm text-slate-700 cursor-pointer">00</button>
+                <button type="button" data-key="." class="num-key py-2.5 rounded-lg bg-slate-50 active:bg-sky-100 border border-slate-200 font-cyber font-bold text-base text-slate-800 cursor-pointer">.</button>
+                <button type="button" id="keyDone" class="py-2.5 rounded-lg bg-sky-600 text-white text-[11px] font-bold cursor-pointer">完了</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知トースト -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-4 transition-all duration-300">
+        <div class="bg-slate-900 text-white px-4 py-2 rounded-full shadow-lg text-xs font-bold">
+            <span id="toastMessage">コピーしました！</span>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // 初期種目データ（ボルダーアスリート向け）
+            const DEFAULT_PRESETS = {
+                "指・前腕": ["マックスハング (20mm)", "リピーターハング", "ピンチブロック", "リストカール", "キャンパスボード", "デッドハング"],
+                "背中": ["加重懸垂", "懸垂 (チンニング)", "ロックオフ", "ワンアーム懸垂補助", "ベントオーバーロウ", "フロントレバー"],
+                "胸・押す": ["ベンチプレス", "ダンベルプレス", "ディップス", "腕立て伏せ", "マッスルアップ", "インクラインプレス"],
+                "肩": ["ショルダープレス", "フェイスプル", "サイドレイズ", "リアレイズ", "Y-T-Wレイズ", "逆立ち腕立て"],
+                "体幹": ["ハンギングレッグレイズ", "アブローラー", "プランク", "フロントレバーレイズ", "Lシット", "ドラゴンフラッグ"],
+                "脚": ["ピストルスクワット", "ブルガリアンスクワット", "スクワット", "デッドリフト", "カーフレイズ", "ボックスジャンプ"],
+                "有酸素/他": ["ムーンボード/Kilter", "4x4サーキット", "ストレッチ・モビリティ", "ランニング", "HIIT"]
+            };
+
+            const FIELD_CONFIG = {
+                weight: { label: "重さ", quickAdds: [2.5, 5, 10], next: "reps" },
+                reps:   { label: "回数/時間", quickAdds: [1, 5, 10], next: "sets" },
+                sets:   { label: "セット数", quickAdds: [1, 3, 5], next: "rest" },
+                rest:   { label: "休憩", quickAdds: [30, 60, 90], next: null }
+            };
+
+            let workoutPresets = JSON.parse(JSON.stringify(DEFAULT_PRESETS));
+
+            const state = {
+                selectedPart: "指・前腕",
+                workouts: [],
+                exportFormat: "grouped",
+                activeField: null,
+                metrics: { weight: "", reps: "", sets: "", rest: "" },
+                aiEvaluationText: ""
+            };
+
+            // DOM参照
+            const els = {
+                dateInput: document.getElementById("workoutDate"),
+                bodyPartTabs: document.getElementById("bodyPartTabs"),
+                exercisePresets: document.getElementById("exercisePresets"),
+                exerciseName: document.getElementById("exerciseName"),
+                clearExerciseBtn: document.getElementById("clearExerciseBtn"),
+                savePresetBtn: document.getElementById("savePresetBtn"),
+                toggleCategoryManagerBtn: document.getElementById("toggleCategoryManagerBtn"),
+                closeCategoryManagerBtn: document.getElementById("closeCategoryManagerBtn"),
+                categoryManagerPanel: document.getElementById("categoryManagerPanel"),
+                newCategoryInput: document.getElementById("newCategoryInput"),
+                addCategoryBtn: document.getElementById("addCategoryBtn"),
+                categoryEditList: document.getElementById("categoryEditList"),
+                weightUnit: document.getElementById("weightUnit"),
+                repsUnit: document.getElementById("repsUnit"),
+                restUnit: document.getElementById("restUnit"),
+                noteInput: document.getElementById("noteInput"),
+                addWorkoutBtn: document.getElementById("addWorkoutBtn"),
+                workoutList: document.getElementById("workoutList"),
+                itemCount: document.getElementById("itemCount"),
+                clearAllBtn: document.getElementById("clearAllBtn"),
+                exportTextarea: document.getElementById("exportTextarea"),
+                copyTextBtn: document.getElementById("copyTextBtn"),
+                copyBtnText: document.getElementById("copyBtnText"),
+                includeAiInExport: document.getElementById("includeAiInExport"),
+                trainingGoalInput: document.getElementById("trainingGoalInput"),
+                analyzeBtn: document.getElementById("analyzeBtn"),
+                aiPlaceholder: document.getElementById("aiPlaceholder"),
+                aiLoading: document.getElementById("aiLoading"),
+                aiContent: document.getElementById("aiContent"),
+                customKeypad: document.getElementById("customKeypad"),
+                keypadFieldLabel: document.getElementById("keypadFieldLabel"),
+                keypadPreviewValue: document.getElementById("keypadPreviewValue"),
+                keypadPreviewUnit: document.getElementById("keypadPreviewUnit"),
+                keypadQuickAdds: document.getElementById("keypadQuickAdds"),
+                toast: document.getElementById("toast"),
+                toastMessage: document.getElementById("toastMessage")
+            };
+
+            let toastTimer = null;
+
+            function showToast(msg) {
+                els.toastMessage.textContent = msg;
+                els.toast.classList.remove("opacity-0", "-translate-y-4");
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    els.toast.classList.add("opacity-0", "-translate-y-4");
+                }, 2400);
+            }
+
+            function escapeHtml(str) {
+                if (!str) return "";
+                return String(str).replace(/[&<>"']/g, m => ({
+                    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+                }[m]));
+            }
+
+            function saveStorage() {
+                try {
+                    localStorage.setItem("cyberfit_workouts_v2", JSON.stringify(state.workouts));
+                    localStorage.setItem("cyberfit_presets_v2", JSON.stringify(workoutPresets));
+                } catch (e) { /* ローカル制限時は無視 */ }
+            }
+
+            function loadStorage() {
+                try {
+                    const w = localStorage.getItem("cyberfit_workouts_v2");
+                    if (w) state.workouts = JSON.parse(w);
+                    const p = localStorage.getItem("cyberfit_presets_v2");
+                    if (p) workoutPresets = JSON.parse(p);
+                } catch (e) { /* 読み込み失敗時はデフォルト使用 */ }
+            }
+
+            // 部位タブ描画
+            function renderBodyPartTabs() {
+                els.bodyPartTabs.innerHTML = "";
+                const parts = Object.keys(workoutPresets);
+                if (parts.length > 0 && !parts.includes(state.selectedPart)) {
+                    state.selectedPart = parts[0];
+                }
+                parts.forEach(part => {
+                    const active = state.selectedPart === part;
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.textContent = part;
+                    btn.className = active
+                        ? "py-1.5 px-2.5 rounded-lg text-[11px] font-bold bg-slate-900 text-sky-400 border border-slate-900 cursor-pointer"
+                        : "py-1.5 px-2.5 rounded-lg text-[11px] font-bold bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 cursor-pointer";
+                    btn.onclick = () => {
+                        state.selectedPart = part;
+                        renderBodyPartTabs();
+                        renderExercisePresets();
+                    };
+                    els.bodyPartTabs.appendChild(btn);
+                });
+            }
+
+            // ジャンル編集リスト描画
+            function renderCategoryEditList() {
+                els.categoryEditList.innerHTML = "";
+                const parts = Object.keys(workoutPresets);
+
+                parts.forEach((part, idx) => {
+                    const row = document.createElement("div");
+                    row.className = "flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1";
+
+                    const input = document.createElement("input");
+                    input.type = "text";
+                    input.value = part;
+                    input.className = "flex-1 min-w-0 bg-transparent text-xs font-bold text-slate-700 focus:outline-none focus:text-sky-600";
+
+                    const renameBtn = document.createElement("button");
+                    renameBtn.type = "button";
+                    renameBtn.textContent = "変更";
+                    renameBtn.className = "px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 text-[10px] font-bold shrink-0 cursor-pointer";
+                    renameBtn.onclick = () => {
+                        const newName = input.value.trim();
+                        if (!newName || newName === part) return;
+                        if (workoutPresets[newName]) {
+                            input.value = part;
+                            return showToast("同じ名前のジャンルがすでに存在します");
+                        }
+                        // キーの順序を保ったままリネーム
+                        const updated = {};
+                        Object.keys(workoutPresets).forEach(k => {
+                            updated[k === part ? newName : k] = workoutPresets[k];
+                        });
+                        workoutPresets = updated;
+                        if (state.selectedPart === part) state.selectedPart = newName;
+                        saveStorage();
+                        renderBodyPartTabs();
+                        renderCategoryEditList();
+                        showToast(`「${newName}」に変更しました`);
+                    };
+
+                    const delBtn = document.createElement("button");
+                    delBtn.type = "button";
+                    delBtn.textContent = "削除";
+                    delBtn.className = "px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-bold shrink-0 cursor-pointer";
+                    delBtn.onclick = () => {
+                        if (Object.keys(workoutPresets).length <= 1) {
+                            return showToast("最低1つのジャンルが必要です");
+                        }
+                        delete workoutPresets[part];
+                        if (state.selectedPart === part) {
+                            state.selectedPart = Object.keys(workoutPresets)[0];
+                        }
+                        saveStorage();
+                        renderBodyPartTabs();
+                        renderExercisePresets();
+                        renderCategoryEditList();
+                        showToast(`「${part}」を削除しました`);
+                    };
+
+                    row.appendChild(input);
+                    row.appendChild(renameBtn);
+                    row.appendChild(delBtn);
+                    els.categoryEditList.appendChild(row);
+                });
+            }
+
+            // 種目チップ描画
+            function renderExercisePresets() {
+                els.exercisePresets.innerHTML = "";
+                const list = workoutPresets[state.selectedPart] || [];
+                list.forEach((name, idx) => {
+                    const wrap = document.createElement("div");
+                    wrap.className = "inline-flex items-center rounded-md bg-sky-50 border border-sky-200 overflow-hidden";
+
+                    const chip = document.createElement("button");
+                    chip.type = "button";
+                    chip.textContent = name;
+                    chip.className = "px-2 py-1 text-[11px] font-medium text-sky-700 hover:bg-sky-100 cursor-pointer";
+                    chip.onclick = () => {
+                        els.exerciseName.value = name;
+                        els.clearExerciseBtn.classList.remove("hidden");
+                    };
+
+                    const del = document.createElement("button");
+                    del.type = "button";
+                    del.textContent = "×";
+                    del.title = "削除";
+                    del.className = "px-1.5 py-1 text-[11px] font-bold text-sky-400 hover:text-rose-500 hover:bg-rose-50 cursor-pointer";
+                    del.onclick = (e) => {
+                        e.stopPropagation();
+                        workoutPresets[state.selectedPart].splice(idx, 1);
+                        saveStorage();
+                        renderExercisePresets();
+                        showToast(`「${name}」を削除しました`);
+                    };
+
+                    wrap.appendChild(chip);
+                    wrap.appendChild(del);
+                    els.exercisePresets.appendChild(wrap);
+                });
+            }
+
+            // 数値表示更新
+            function updateMetricDisplays() {
+                ["weight", "reps", "sets", "rest"].forEach(field => {
+                    const el = document.getElementById(`display-${field}`);
+                    const val = state.metrics[field];
+                    if (field === "weight" && els.weightUnit.value === "自重") {
+                        el.textContent = "自重";
+                        el.className = "text-sm font-bold text-sky-600";
+                    } else if (val) {
+                        el.textContent = val;
+                        el.className = "text-base font-cyber font-bold text-slate-800";
+                    } else {
+                        el.textContent = "--";
+                        el.className = "text-base font-cyber font-bold text-slate-300";
+                    }
+                });
+            }
+
+            // キーパッド制御
+            function openKeypad(field) {
+                state.activeField = field;
+                document.querySelectorAll(".metric-trigger").forEach(el => el.classList.remove("active-metric-box"));
+                const box = document.getElementById(`box-${field}`);
+                if (box) box.classList.add("active-metric-box");
+
+                const cfg = FIELD_CONFIG[field];
+                els.keypadFieldLabel.textContent = cfg.label;
+                els.keypadQuickAdds.innerHTML = "";
+
+                cfg.quickAdds.forEach(addVal => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.textContent = `+${addVal}`;
+                    btn.className = "px-2 py-1 rounded bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 font-cyber font-bold text-xs cursor-pointer";
+                    btn.onclick = () => {
+                        const cur = parseFloat(state.metrics[field]) || 0;
+                        state.metrics[field] = String(Math.round((cur + addVal) * 10) / 10);
+                        updateMetricDisplays();
+                        updateKeypadPreview();
+                    };
+                    els.keypadQuickAdds.appendChild(btn);
+                });
+
+                updateKeypadPreview();
+                els.customKeypad.classList.remove("hidden");
+            }
+
+            function closeKeypad() {
+                state.activeField = null;
+                document.querySelectorAll(".metric-trigger").forEach(el => el.classList.remove("active-metric-box"));
+                els.customKeypad.classList.add("hidden");
+            }
+
+            function updateKeypadPreview() {
+                if (!state.activeField) return;
+                els.keypadPreviewValue.textContent = state.metrics[state.activeField] || "--";
+                const units = { weight: els.weightUnit.value, reps: els.repsUnit.value, sets: "set", rest: els.restUnit.value };
+                els.keypadPreviewUnit.textContent = units[state.activeField];
+            }
+
+            // メニューリスト描画
+            function renderWorkoutList() {
+                els.itemCount.textContent = state.workouts.length;
+                if (state.workouts.length === 0) {
+                    els.workoutList.innerHTML = `<div class="text-center py-5 border border-dashed border-slate-200 rounded-lg text-slate-400 text-[11px]">メニュー未登録（上のフォームから追加）</div>`;
+                    return;
+                }
+
+                els.workoutList.innerHTML = state.workouts.map((item, idx) => {
+                    const badges = [];
+                    if (item.weight) badges.push(`<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-bold">${escapeHtml(item.weight)}${escapeHtml(item.weightUnit)}</span>`);
+                    else if (item.weightUnit === "自重") badges.push(`<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-bold">自重</span>`);
+                    if (item.reps) badges.push(`<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">${escapeHtml(item.reps)}${escapeHtml(item.repsUnit)}</span>`);
+                    if (item.sets) badges.push(`<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-bold">${escapeHtml(item.sets)}set</span>`);
+                    if (item.rest) badges.push(`<span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200 font-bold">休${escapeHtml(item.rest)}${escapeHtml(item.restUnit)}</span>`);
+
+                    return `
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex items-center justify-between gap-2">
+                            <div class="space-y-1 min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">${escapeHtml(item.part)}</span>
+                                    <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.name)}</span>
+                                </div>
+                                ${badges.length ? `<div class="flex flex-wrap gap-1 text-[10px]">${badges.join("")}</div>` : ""}
+                                ${item.note ? `<p class="text-[10px] text-slate-500 truncate">・${escapeHtml(item.note)}</p>` : ""}
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0 text-xs font-bold">
+                                <button type="button" data-action="up" data-idx="${idx}" class="p-1 text-slate-400 hover:text-sky-600 cursor-pointer">↑</button>
+                                <button type="button" data-action="down" data-idx="${idx}" class="p-1 text-slate-400 hover:text-sky-600 cursor-pointer">↓</button>
+                                <button type="button" data-action="del" data-idx="${idx}" class="p-1 text-slate-400 hover:text-rose-500 cursor-pointer">✕</button>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            // テキスト生成
+            function generateExportText() {
+                const dateVal = els.dateInput.value ? els.dateInput.value.replace(/-/g, "/") : "";
+                if (state.workouts.length === 0) {
+                    els.exportTextarea.value = `${dateVal}\n\n（種目を追加するとここに自動でテキストが生成されます）`;
+                    return;
+                }
+
+                const lines = [];
+                if (dateVal) {
+                    lines.push(dateVal);
+                    lines.push("");
+                }
+
+                const formatLine = (item, withPart) => {
+                    const parts = [];
+                    if (item.weight) parts.push(`${item.weight}${item.weightUnit}`);
+                    else if (item.weightUnit === "自重") parts.push("自重");
+                    if (item.reps) parts.push(`${item.reps}${item.repsUnit}`);
+                    if (item.sets) parts.push(`${item.sets}セット`);
+
+                    const stat = parts.join(" × ");
+                    const rest = item.rest ? ` (休憩:${item.rest}${item.restUnit})` : "";
+                    const head = withPart ? `[${item.part}] ` : "・";
+                    let line = `${head}${item.name}`;
+                    if (stat || rest) line += `：${stat}${rest}`;
+                    if (item.note) line += `\n　└ メモ: ${item.note}`;
+                    return line;
+                };
+
+                if (state.exportFormat === "grouped") {
+                    const grouped = {};
+                    state.workouts.forEach(item => {
+                        if (!grouped[item.part]) grouped[item.part] = [];
+                        grouped[item.part].push(item);
+                    });
+                    Object.keys(grouped).forEach(part => {
+                        lines.push(`■ ${part}`);
+                        grouped[part].forEach(item => lines.push(formatLine(item, false)));
+                        lines.push("");
+                    });
+                } else {
+                    state.workouts.forEach(item => lines.push(formatLine(item, true)));
+                }
+
+                if (els.includeAiInExport.checked && state.aiEvaluationText) {
+                    lines.push("");
+                    lines.push("--- スポーツ科学AI評価 ---");
+                    lines.push(state.aiEvaluationText);
+                }
+
+                els.exportTextarea.value = lines.join("\n").trim();
+            }
+
+            // AIスポーツ科学評価
+            async function runAiEvaluation() {
+                if (state.workouts.length === 0) {
+                    showToast("先にトレーニングメニューを追加してください");
+                    return;
+                }
+
+                els.aiPlaceholder.classList.add("hidden");
+                els.aiContent.classList.add("hidden");
+                els.aiLoading.classList.remove("hidden");
+                els.analyzeBtn.disabled = true;
+
+                const menuSummary = state.workouts.map(w => {
+                    const wStr = w.weight ? `${w.weight}${w.weightUnit}` : (w.weightUnit === "自重" ? "自重" : "");
+                    const rStr = w.reps ? `${w.reps}${w.repsUnit}` : "";
+                    const sStr = w.sets ? `${w.sets}セット` : "";
+                    const restStr = w.rest ? `休憩${w.rest}${w.restUnit}` : "";
+                    const noteStr = w.note ? `（メモ: ${w.note}）` : "";
+                    return `- [${w.part}] ${w.name}: ${[wStr, rStr, sStr, restStr].filter(Boolean).join(" / ")} ${noteStr}`;
+                }).join("\n");
+
+                const goal = els.trainingGoalInput.value.trim();
+                const systemPrompt = `あなたはクライミング・ボルダリング専門のスポーツ科学コーチです。
+挨拶、前置き、締めの言葉は一切書かないでください。
+以下の3項目のみを箇条書きで簡潔・端的に出力してください（全体で250文字以内）。
+
+■ 目的・刺激
+・（生理学的狙い：最大筋力／神経系動員／RFD／筋肥大／筋持久力など）
+■ ボルダー有用性
+・（実際の課題やホールド保持・ムーブへの具体的な効果）
+■ 科学ポイント
+・（休憩時間の妥当性や腱・神経の回復管理、改善点）`;
+
+                const userQuery = `${goal ? `狙い: ${goal}\n` : ""}メニュー:\n${menuSummary}`;
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                try {
+                    let res = null;
+                    let delay = 1000;
+                    for (let i = 0; i < 3; i++) {
+                        res = await fetch(apiUrl, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                contents: [{ parts: [{ text: userQuery }] }],
+                                systemInstruction: { parts: [{ text: systemPrompt }] }
+                            })
+                        });
+                        if (res.ok) break;
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                    }
+                    if (!res || !res.ok) throw new Error("API error");
+                    const data = await res.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error("Empty response");
+
+                    state.aiEvaluationText = text.trim();
+                    els.aiContent.textContent = state.aiEvaluationText;
+                    els.aiLoading.classList.add("hidden");
+                    els.aiContent.classList.remove("hidden");
+                    generateExportText();
+                    showToast("AI評価が完了しました");
+                } catch (err) {
+                    els.aiLoading.classList.add("hidden");
+                    els.aiPlaceholder.classList.remove("hidden");
+                    showToast("AI評価を取得できませんでした（オンライン環境を確認してください）");
+                } finally {
+                    els.analyzeBtn.disabled = false;
+                }
+            }
+
+            // イベント設定
+            function bindEvents() {
+                // ジャンル編集パネル開閉・追加
+                els.toggleCategoryManagerBtn.onclick = () => {
+                    const isHidden = els.categoryManagerPanel.classList.toggle("hidden");
+                    if (!isHidden) renderCategoryEditList();
+                };
+                els.closeCategoryManagerBtn.onclick = () => {
+                    els.categoryManagerPanel.classList.add("hidden");
+                };
+                els.addCategoryBtn.onclick = () => {
+                    const name = els.newCategoryInput.value.trim();
+                    if (!name) return showToast("ジャンル名を入力してください");
+                    if (workoutPresets[name]) return showToast("すでに同じジャンルがあります");
+                    workoutPresets[name] = [];
+                    state.selectedPart = name;
+                    els.newCategoryInput.value = "";
+                    saveStorage();
+                    renderBodyPartTabs();
+                    renderExercisePresets();
+                    renderCategoryEditList();
+                    showToast(`ジャンル「${name}」を追加しました`);
+                };
+
+                // 種目キープ保存
+                els.savePresetBtn.onclick = () => {
+                    const name = els.exerciseName.value.trim();
+                    if (!name) return showToast("キープする種目名を入力してください");
+                    if (!workoutPresets[state.selectedPart]) workoutPresets[state.selectedPart] = [];
+                    if (workoutPresets[state.selectedPart].includes(name)) return showToast("すでにキープ済みです");
+                    workoutPresets[state.selectedPart].unshift(name);
+                    saveStorage();
+                    renderExercisePresets();
+                    showToast(`「${name}」をキープしました`);
+                };
+
+                // 種目名クリア
+                els.exerciseName.oninput = () => {
+                    els.clearExerciseBtn.classList.toggle("hidden", els.exerciseName.value.length === 0);
+                };
+                els.clearExerciseBtn.onclick = () => {
+                    els.exerciseName.value = "";
+                    els.clearExerciseBtn.classList.add("hidden");
+                    els.exerciseName.focus();
+                };
+
+                // 数値ボックスタップ
+                document.querySelectorAll(".metric-trigger").forEach(box => {
+                    box.onclick = () => {
+                        const field = box.dataset.field;
+                        if (field === "weight" && els.weightUnit.value === "自重") {
+                            return showToast("「自重」選択中は重さ入力不要です");
+                        }
+                        openKeypad(field);
+                    };
+                });
+
+                // キーパッドボタン
+                document.querySelectorAll(".num-key").forEach(btn => {
+                    btn.onclick = () => {
+                        if (!state.activeField) return;
+                        const k = btn.dataset.key;
+                        let cur = state.metrics[state.activeField] || "";
+                        if (k === "." && cur.includes(".")) return;
+                        if (k === "." && cur === "") cur = "0";
+                        if (cur === "0" && k !== "." && k !== "00") cur = "";
+                        if (cur === "" && k === "00") return;
+                        if (cur.length >= 6) return;
+                        state.metrics[state.activeField] = cur + k;
+                        updateMetricDisplays();
+                        updateKeypadPreview();
+                    };
+                });
+
+                document.getElementById("keyBackspace").onclick = () => {
+                    if (!state.activeField) return;
+                    state.metrics[state.activeField] = (state.metrics[state.activeField] || "").slice(0, -1);
+                    updateMetricDisplays();
+                    updateKeypadPreview();
+                };
+
+                document.getElementById("keyClear").onclick = () => {
+                    if (!state.activeField) return;
+                    state.metrics[state.activeField] = "";
+                    updateMetricDisplays();
+                    updateKeypadPreview();
+                };
+
+                document.getElementById("keyNext").onclick = () => {
+                    if (!state.activeField) return;
+                    const next = FIELD_CONFIG[state.activeField].next;
+                    next ? openKeypad(next) : closeKeypad();
+                };
+
+                document.getElementById("keyDone").onclick = closeKeypad;
+
+                // 単位変更
+                els.weightUnit.onchange = () => {
+                    if (els.weightUnit.value === "自重") {
+                        state.metrics.weight = "";
+                        if (state.activeField === "weight") closeKeypad();
+                    }
+                    updateMetricDisplays();
+                    updateKeypadPreview();
+                };
+                els.repsUnit.onchange = updateKeypadPreview;
+                els.restUnit.onchange = updateKeypadPreview;
+
+                // メニュー追加
+                els.addWorkoutBtn.onclick = () => {
+                    closeKeypad();
+                    const name = els.exerciseName.value.trim();
+                    if (!name) {
+                        els.exerciseName.focus();
+                        return showToast("種目名を入力してください");
+                    }
+                    state.workouts.push({
+                        part: state.selectedPart,
+                        name,
+                        weight: state.metrics.weight,
+                        weightUnit: els.weightUnit.value,
+                        reps: state.metrics.reps,
+                        repsUnit: els.repsUnit.value,
+                        sets: state.metrics.sets,
+                        rest: state.metrics.rest,
+                        restUnit: els.restUnit.value,
+                        note: els.noteInput.value.trim()
+                    });
+                    saveStorage();
+                    renderWorkoutList();
+                    generateExportText();
+
+                    els.exerciseName.value = "";
+                    els.clearExerciseBtn.classList.add("hidden");
+                    els.noteInput.value = "";
+                    state.metrics = { weight: "", reps: "", sets: "", rest: "" };
+                    updateMetricDisplays();
+                    showToast(`「${name}」を追加しました`);
+                };
+
+                // リスト内操作（並び替え・削除）
+                els.workoutList.onclick = (e) => {
+                    const btn = e.target.closest("button[data-action]");
+                    if (!btn) return;
+                    const idx = Number(btn.dataset.idx);
+                    const act = btn.dataset.action;
+                    if (act === "del") {
+                        state.workouts.splice(idx, 1);
+                    } else if (act === "up" && idx > 0) {
+                        [state.workouts[idx - 1], state.workouts[idx]] = [state.workouts[idx], state.workouts[idx - 1]];
+                    } else if (act === "down" && idx < state.workouts.length - 1) {
+                        [state.workouts[idx + 1], state.workouts[idx]] = [state.workouts[idx], state.workouts[idx + 1]];
+                    }
+                    saveStorage();
+                    renderWorkoutList();
+                    generateExportText();
+                };
+
+                // 全消去
+                els.clearAllBtn.onclick = () => {
+                    if (state.workouts.length === 0) return;
+                    state.workouts = [];
+                    state.aiEvaluationText = "";
+                    els.aiContent.classList.add("hidden");
+                    els.aiPlaceholder.classList.remove("hidden");
+                    saveStorage();
+                    renderWorkoutList();
+                    generateExportText();
+                    showToast("メニューを全消去しました");
+                };
+
+                // フォーマット切替・コピー・AI評価
+                document.querySelectorAll(".format-btn").forEach(btn => {
+                    btn.onclick = () => {
+                        state.exportFormat = btn.dataset.format;
+                        document.querySelectorAll(".format-btn").forEach(b => {
+                            b.className = b.dataset.format === state.exportFormat
+                                ? "format-btn px-2 py-0.5 rounded text-[10px] font-bold bg-white text-sky-600 shadow-sm cursor-pointer"
+                                : "format-btn px-2 py-0.5 rounded text-[10px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer";
+                        });
+                        generateExportText();
+                    };
+                });
+
+                els.dateInput.onchange = generateExportText;
+                els.includeAiInExport.onchange = generateExportText;
+                els.analyzeBtn.onclick = runAiEvaluation;
+
+                els.copyTextBtn.onclick = () => {
+                    els.exportTextarea.select();
+                    els.exportTextarea.setSelectionRange(0, 99999);
+                    try {
+                        document.execCommand("copy");
+                        showToast("クリップボードにコピーしました！");
+                        els.copyBtnText.textContent = "コピー完了！";
+                        setTimeout(() => { els.copyBtnText.textContent = "テキストを一括コピー"; }, 2000);
+                    } catch (e) {
+                        showToast("コピーに失敗しました");
+                    }
+                    window.getSelection().removeAllRanges();
+                };
+            }
+
+            // 初期化
+            function init() {
+                const now = new Date();
+                const yyyy = now.getFullYear();
+                const mm = String(now.getMonth() + 1).padStart(2, "0");
+                const dd = String(now.getDate()).padStart(2, "0");
+                els.dateInput.value = `${yyyy}-${mm}-${dd}`;
+
+                loadStorage();
+                renderBodyPartTabs();
+                renderExercisePresets();
+                updateMetricDisplays();
+                renderWorkoutList();
+                generateExportText();
+                bindEvents();
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</body>
+</html>
