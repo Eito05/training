@@ -787,7 +787,7 @@
                     const head = withPart ? `[${item.part}] ` : "・";
                     let line = `${head}${item.name}`;
                     if (stat || rest) line += `：${stat}${rest}`;
-                    if (item.note) line += `\n　└ メモ: ${item.note}`;
+                    if (item.note) line += `\n　└ ${item.note}`;
                     return line;
                 };
 
