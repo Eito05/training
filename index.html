@@ -305,6 +305,26 @@
                         class="w-full py-2.5 px-4 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold text-xs tracking-wide shadow-sm cursor-pointer">
                     <span id="copyBtnText">テキストを一括コピー</span>
                 </button>
+
+                <div class="border-t border-slate-100 pt-3 space-y-2">
+                    <h2 class="text-[11px] font-cyber font-bold tracking-widest text-sky-600">
+                        05 // BACKUP
+                    </h2>
+                    <div class="flex gap-1.5">
+                        <button type="button" id="exportBackupBtn"
+                                class="flex-1 py-2 px-3 rounded-lg bg-slate-900 hover:bg-sky-600 text-white font-bold text-xs cursor-pointer">
+                            バックアップを保存
+                        </button>
+                        <button type="button" id="importBackupBtn"
+                                class="flex-1 py-2 px-3 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-700 border border-slate-200 font-bold text-xs cursor-pointer">
+                            バックアップから復元
+                        </button>
+                    </div>
+                    <input type="file" id="importBackupFile" accept=".json,application/json" class="hidden">
+                    <p class="text-[10px] text-slate-400 leading-relaxed">
+                        登録済みメニューと部位・種目プリセットをファイルに保存します。復元すると今のデータは置き換わります。APIキーは含みません。
+                    </p>
+                </div>
             </div>
         </div>
 
@@ -410,6 +430,9 @@
                 clearAllBtn: document.getElementById("clearAllBtn"),
                 exportTextarea: document.getElementById("exportTextarea"),
                 copyTextBtn: document.getElementById("copyTextBtn"),
+                exportBackupBtn: document.getElementById("exportBackupBtn"),
+                importBackupBtn: document.getElementById("importBackupBtn"),
+                importBackupFile: document.getElementById("importBackupFile"),
                 copyBtnText: document.getElementById("copyBtnText"),
                 includeAiInExport: document.getElementById("includeAiInExport"),
                 trainingGoalInput: document.getElementById("trainingGoalInput"),
@@ -462,6 +485,60 @@
                     const p = localStorage.getItem("cyberfit_presets_v2");
                     if (p) workoutPresets = JSON.parse(p);
                 } catch (e) { /* 読み込み失敗時はデフォルト使用 */ }
+            }
+
+            function exportBackup() {
+                const data = {
+                    app: "cyberfit",
+                    version: 2,
+                    exportedAt: new Date().toISOString(),
+                    workouts: state.workouts,
+                    presets: workoutPresets
+                };
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const now = new Date();
+                const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `cyberfit-backup-${stamp}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast("バックアップを保存しました");
+            }
+
+            function importBackup(file) {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    let data;
+                    try {
+                        data = JSON.parse(reader.result);
+                    } catch (e) {
+                        return showToast("バックアップファイルを読み込めませんでした");
+                    }
+                    const workouts = data && data.workouts;
+                    const presets = data && data.presets;
+                    if (!Array.isArray(workouts) || !presets || typeof presets !== "object" || Array.isArray(presets)) {
+                        return showToast("Cyberfitのバックアップファイルではありません");
+                    }
+                    if (!confirm("今のメニューとプリセットを、バックアップの内容に置き換えます。よろしいですか？")) return;
+                    state.workouts = workouts;
+                    workoutPresets = presets;
+                    if (!workoutPresets[state.selectedPart]) {
+                        state.selectedPart = Object.keys(workoutPresets)[0] || state.selectedPart;
+                    }
+                    saveStorage();
+                    renderBodyPartTabs();
+                    renderExercisePresets();
+                    renderCategoryEditList();
+                    renderWorkoutList();
+                    generateExportText();
+                    showToast("バックアップから復元しました");
+                };
+                reader.onerror = () => showToast("バックアップファイルを読み込めませんでした");
+                reader.readAsText(file);
             }
 
             // 部位タブ描画
@@ -820,6 +897,15 @@
 
             // イベント設定
             function bindEvents() {
+                // バックアップ保存・復元
+                els.exportBackupBtn.onclick = exportBackup;
+                els.importBackupBtn.onclick = () => els.importBackupFile.click();
+                els.importBackupFile.onchange = () => {
+                    const file = els.importBackupFile.files[0];
+                    els.importBackupFile.value = "";
+                    if (file) importBackup(file);
+                };
+
                 // APIキー設定パネル開閉・保存
                 els.toggleApiKeyBtn.onclick = () => {
                     els.apiKeyPanel.classList.toggle("hidden");
